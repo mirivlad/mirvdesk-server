@@ -118,3 +118,9 @@ Sessions of disabled accounts are rejected. Address-book groups only
 control visibility: **they do not grant or restrict RustDesk transport
 connections**, whose password/approval checks remain independent.
 A reported ID is not proof of possession of the remote host.
+
+## Поддержать разработчика / Support development
+
+Если проект оказался полезен, вы можете добровольно поддержать его развитие. / If this project is useful to you, you can voluntarily support its development.
+
+[![Угостить разработчика кофе / Buy me a coffee](https://img.shields.io/badge/Support-Buy%20me%20a%20coffee-7055a5?style=flat-square&logo=buymeacoffee&logoColor=white)](https://mirv.top/support/)
