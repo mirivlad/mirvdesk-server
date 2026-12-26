@@ -7,6 +7,7 @@ services:
     environment:
       MIRVDESK_API_ADDR: "127.0.0.1:21114"
       MIRVDESK_DATA_DIR: "/data"
+      MIRVDESK_PUBLIC_URL: "${MIRVDESK_PUBLIC_URL:-}"
     volumes:
       - mirvdesk-data:/data
 
