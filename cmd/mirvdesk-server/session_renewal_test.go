@@ -46,6 +46,63 @@ func setSessionExpiry(t *testing.T, st *store, expires int64) {
 	}
 }
 
+func TestSessionUsesOriginalThirtyDayTTLAndIdleExpiry(t *testing.T) {
+	_, stg := newTestState(t)
+	u, err := stg.createUser("vladimir", "very-strong-password", "Vladimir", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	stg.now = func() time.Time { return clock }
+
+	token, err := stg.createSession(u.ID, "123", "abc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var createdAt, expiresAt int64
+	if err := stg.db.QueryRow(`SELECT created_at,expires_at FROM sessions ORDER BY id DESC LIMIT 1`).
+		Scan(&createdAt, &expiresAt); err != nil {
+		t.Fatal(err)
+	}
+	if createdAt != clock.Unix() || expiresAt-createdAt != int64(sessionTTL.Seconds()) {
+		t.Fatalf("new session TTL changed: created=%d expires=%d want %d", createdAt, expiresAt, int64(sessionTTL.Seconds()))
+	}
+
+	// Repeated requests do not compound beyond 30 days from that request.
+	clock = clock.Add(sessionTTL - time.Second)
+	if _, err := stg.userByToken(token); err != nil {
+		t.Fatalf("session rejected before original deadline: %v", err)
+	}
+	firstRenewal := sessionExpiry(t, stg)
+	if firstRenewal != clock.Add(sessionTTL).Unix() {
+		t.Fatalf("renewal = %d, want %d", firstRenewal, clock.Add(sessionTTL).Unix())
+	}
+	clock = clock.Add(time.Second)
+	if _, err := stg.userByToken(token); err != nil {
+		t.Fatalf("renewed session rejected: %v", err)
+	}
+	expectedRenewal := clock.Add(sessionTTL).Unix()
+	if got := sessionExpiry(t, stg); got != expectedRenewal {
+		t.Fatalf("renewal after one second = %d, want %d", got, expectedRenewal)
+	}
+	if _, err := stg.userByToken(token); err != nil {
+		t.Fatalf("same-instant renewed session rejected: %v", err)
+	}
+	if got := sessionExpiry(t, stg); got != expectedRenewal {
+		t.Fatalf("same-instant renewal compounded: got %d want %d", got, expectedRenewal)
+	}
+
+	// Without authenticated activity, idle expiry is unchanged and rejected.
+	clock = clock.Add(sessionTTL)
+	beforeReject := sessionExpiry(t, stg)
+	if _, err := stg.userByToken(token); !errors.Is(err, errInvalidSession) {
+		t.Fatalf("idle session error = %v, want errInvalidSession", err)
+	}
+	if got := sessionExpiry(t, stg); got != beforeReject {
+		t.Fatalf("idle rejection changed expiry: got %d want %d", got, beforeReject)
+	}
+}
+
 func TestSessionSlidesOnAuthenticatedUse(t *testing.T) {
 	st, stg := newTestState(t)
 	if _, err := stg.createAdmin("vladimir", "very-strong-password", "Vladimir"); err != nil {

@@ -34,8 +34,16 @@ const sessionTTL = 30 * 24 * time.Hour
 var errInvalidSession = errors.New("invalid or expired session")
 
 type store struct {
-	db *sql.DB
-	mu sync.Mutex
+	db  *sql.DB
+	mu  sync.Mutex
+	now func() time.Time
+}
+
+func (s *store) currentTime() time.Time {
+	if s.now != nil {
+		return s.now()
+	}
+	return time.Now()
 }
 
 func openStore(dataDir string) (*store, error) {
@@ -52,7 +60,7 @@ func openStore(dataDir string) (*store, error) {
 		db.Close()
 		return nil, err
 	}
-	st := &store{db: db}
+	st := &store{db: db, now: time.Now}
 	_ = os.Remove(filepath.Join(dataDir, "bootstrap.token"))
 	if err := st.migrate(); err != nil {
 		db.Close()
@@ -325,7 +333,7 @@ func (s *store) createSession(userID int64, deviceID, deviceUUID string) (string
 	if err != nil {
 		return "", err
 	}
-	now := time.Now()
+	now := s.currentTime()
 	expires := now.Add(sessionTTL)
 	_, err = s.db.Exec(`INSERT INTO sessions(user_id,token_hash,device_id,device_uuid,expires_at,created_at)
 VALUES(?,?,?,?,?,?)`, userID, hash, deviceID, deviceUUID, expires.Unix(), now.Unix())
@@ -339,7 +347,7 @@ func (s *store) userByToken(raw string) (user, error) {
 	var u user
 	var admin int
 	h := sha256.Sum256([]byte(raw))
-	now := time.Now()
+	now := s.currentTime()
 	err := s.db.QueryRow(`SELECT u.id,u.username,u.display_name,u.is_admin,u.status
 FROM sessions s JOIN users u ON u.id=s.user_id
 WHERE s.token_hash=? AND s.expires_at>? AND u.status=1`, h[:], now.Unix()).Scan(
