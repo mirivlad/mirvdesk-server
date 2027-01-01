@@ -15,7 +15,7 @@ type addressBookPutRequest struct {
 func (s *state) handleAddressBookGet(w http.ResponseWriter, r *http.Request) {
 	u, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, err.Error())
+		writeAuthError(w, err, "")
 		return
 	}
 	var data string
@@ -38,7 +38,7 @@ func (s *state) handleAddressBookGet(w http.ResponseWriter, r *http.Request) {
 func (s *state) handleAddressBookPut(w http.ResponseWriter, r *http.Request) {
 	u, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, err.Error())
+		writeAuthError(w, err, "")
 		return
 	}
 	var req addressBookPutRequest

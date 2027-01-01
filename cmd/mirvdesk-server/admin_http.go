@@ -11,7 +11,7 @@ func (s *state) adminOnly(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		u, _, err := s.authenticatedUser(r)
 		if err != nil {
-			writeAPIError(w, http.StatusUnauthorized, "authentication required")
+			writeAuthError(w, err, "authentication required")
 			return
 		}
 		if !u.IsAdmin {
@@ -69,7 +69,7 @@ func (s *state) adminListGroups(w http.ResponseWriter, r *http.Request) {
 func (s *state) adminListDevices(w http.ResponseWriter, r *http.Request) {
 	u, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, "login required")
+		writeAuthError(w, err, "login required")
 		return
 	}
 	scope := r.URL.Query().Get("scope")
