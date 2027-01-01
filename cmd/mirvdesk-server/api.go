@@ -118,8 +118,7 @@ func (s *state) handleCurrentUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *state) handleLogout(w http.ResponseWriter, r *http.Request) {
-	_, token, err := s.authenticatedUser(r)
-	if err == nil {
+	if token := bearerToken(r); token != "" {
 		_ = s.store.revokeSession(token)
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
