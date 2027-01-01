@@ -83,22 +83,35 @@ func (s *state) handleLogin(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+var errMissingBearer = errors.New("missing bearer token")
+
 func (s *state) authenticatedUser(r *http.Request) (user, string, error) {
 	token := bearerToken(r)
 	if token == "" {
-		return user{}, "", errors.New("missing bearer token")
+		return user{}, "", errMissingBearer
 	}
 	u, err := s.store.userByToken(token)
 	if err != nil {
-		return user{}, "", errors.New("invalid or expired session")
+		return user{}, "", err
 	}
 	return u, token, nil
+}
+
+func writeAuthError(w http.ResponseWriter, err error, unauthorizedMessage string) {
+	if errors.Is(err, errMissingBearer) || errors.Is(err, errInvalidSession) {
+		if unauthorizedMessage == "" {
+			unauthorizedMessage = err.Error()
+		}
+		writeAPIError(w, http.StatusUnauthorized, unauthorizedMessage)
+		return
+	}
+	writeAPIError(w, http.StatusServiceUnavailable, "authentication temporarily unavailable")
 }
 
 func (s *state) handleCurrentUser(w http.ResponseWriter, r *http.Request) {
 	u, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, err.Error())
+		writeAuthError(w, err, "")
 		return
 	}
 	writeJSON(w, http.StatusOK, u)

@@ -89,7 +89,7 @@ func (s *state) adminSetUserStatus(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.PathValue("username"))
 	actor, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, "authentication required")
+		writeAuthError(w, err, "authentication required")
 		return
 	}
 	if !*body.Enabled && strings.EqualFold(name, actor.Name) {
@@ -125,7 +125,7 @@ func (s *state) adminResetUserPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	actor, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, "authentication required")
+		writeAuthError(w, err, "authentication required")
 		return
 	}
 	name := strings.TrimSpace(r.PathValue("username"))

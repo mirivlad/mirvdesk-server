@@ -435,7 +435,7 @@ func (s *store) queryPeers(query string, args ...any) ([]peerPayload, error) {
 func (s *state) handleAccessibleDeviceGroups(w http.ResponseWriter, r *http.Request) {
 	u, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, err.Error())
+		writeAuthError(w, err, "")
 		return
 	}
 	items, err := s.store.accessibleGroups(u)
@@ -450,7 +450,7 @@ func (s *state) handleAccessibleDeviceGroups(w http.ResponseWriter, r *http.Requ
 func (s *state) handleAccessibleUsers(w http.ResponseWriter, r *http.Request) {
 	u, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, err.Error())
+		writeAuthError(w, err, "")
 		return
 	}
 	items, err := s.store.accessibleUsers(u)
@@ -465,7 +465,7 @@ func (s *state) handleAccessibleUsers(w http.ResponseWriter, r *http.Request) {
 func (s *state) handleAccessiblePeers(w http.ResponseWriter, r *http.Request) {
 	u, _, err := s.authenticatedUser(r)
 	if err != nil {
-		writeAPIError(w, http.StatusUnauthorized, err.Error())
+		writeAuthError(w, err, "")
 		return
 	}
 	items, err := s.store.accessiblePeers(u)

@@ -83,7 +83,7 @@ The last three endpoints implement the RustDesk-compatible Accessible devices / 
 
 ## Security notes
 
-Passwords are stored with Argon2id. Session tokens are random 256-bit values; only their SHA-256 hashes are stored server-side. Sessions currently expire after 30 days.
+Passwords are stored with Argon2id. Session tokens are random 256-bit values; only their SHA-256 hashes are stored server-side. Sessions keep a 30-day sliding idle expiry: successful authenticated requests renew the same token, while logout, password reset, account disabling and administrative revocation invalidate sessions immediately.
 
 ## Current status
 
